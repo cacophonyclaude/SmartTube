@@ -3456,6 +3456,35 @@ final class GridLayoutManager extends RecyclerView.LayoutManager {
                     child.addFocusables(views,  direction, focusableMode);
                 }
             }
+            // Fallback for NEXT_ITEM: if no candidate was found in the same column below,
+            // navigate to the rightmost item in the last visible row. This handles grids
+            // with an incomplete last row where the focused column has no more items below it.
+            if (movement == NEXT_ITEM && views.size() == focusableCount
+                    && immediateFocusedChild != null) {
+                View lastInNextRow = null;
+                int lastInNextRowPos = NO_POSITION;
+                for (int i = 0; i < getChildCount(); i++) {
+                    final View candidate = getChildAt(i);
+                    if (candidate.getVisibility() != View.VISIBLE || !candidate.hasFocusable()) {
+                        continue;
+                    }
+                    int candidatePos = getAdapterPositionByIndex(i);
+                    if (candidatePos <= focusedPos) {
+                        continue;
+                    }
+                    Grid.Location candidateLoc = mGrid.getLocation(candidatePos);
+                    if (candidateLoc == null || candidateLoc.row == focusedRow) {
+                        continue;
+                    }
+                    if (lastInNextRowPos == NO_POSITION || candidatePos > lastInNextRowPos) {
+                        lastInNextRowPos = candidatePos;
+                        lastInNextRow = candidate;
+                    }
+                }
+                if (lastInNextRow != null) {
+                    lastInNextRow.addFocusables(views, direction, focusableMode);
+                }
+            }
         } else {
             int focusableCount = views.size();
             if (mFocusScrollStrategy != BaseGridView.FOCUS_SCROLL_ALIGNED) {
